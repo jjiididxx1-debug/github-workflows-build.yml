@@ -1,0 +1,2186 @@
+name: Criar e compilar a Galeria
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Criar os arquivos do app
+        run: |
+          set -e
+          cat > ".gitignore" <<'__GALERIA_EOF__'
+          .gradle/
+          build/
+          local.properties
+          .idea/
+          *.iml
+          __GALERIA_EOF__
+          mkdir -p "app"
+          cat > "app/build.gradle.kts" <<'__GALERIA_EOF__'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "com.minhagaleria.app"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.minhagaleria.app"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 2
+                  versionName = "1.1"
+              }
+
+              // Chave fixa: as proximas versoes instalam por cima desta, sem desinstalar.
+              signingConfigs {
+                  create("fixa") {
+                      storeFile = file("galeria.keystore")
+                      storePassword = "galeria123"
+                      keyAlias = "galeria"
+                      keyPassword = "galeria123"
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = true
+                      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+                      signingConfig = signingConfigs.getByName("fixa")
+                  }
+              }
+
+              lint {
+                  checkReleaseBuilds = false
+                  abortOnError = false
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+          }
+
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.activity:activity-compose:1.9.2")
+              implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
+              implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
+
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.foundation:foundation")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+
+              implementation("io.coil-kt:coil-compose:2.7.0")
+              implementation("io.coil-kt:coil-video:2.7.0")
+          }
+          __GALERIA_EOF__
+          mkdir -p "app"
+          cat > "app/galeria.keystore.b64" <<'__GALERIA_EOF__'
+          MIIKRgIBAzCCCfAGCSqGSIb3DQEHAaCCCeEEggndMIIJ2TCCBbAGCSqGSIb3DQEHAaCCBaEEggWd
+          MIIFmTCCBZUGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUM
+          MCsEFFVKDiC73tQVJodASLGlJC5aIeW3AgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQB
+          KgQQ/2QTOanGE7idp/zk7+9JegSCBNDuoUdHZ99hzqaIWUmUj4chcOlJ6PF9tHPJxX7UCX2bF3sh
+          mpD8FhFGpqrme71qke7fKG3MNbY2cDIhsebEmeAJKREGIP8YPQGn3qMYT/gA/GO9YqrKWUoTU5oR
+          HyAXW7KixZS9yoR6q8GiQi0bk76mebTQc1UEZG9OJ/s1gj2tTq22T332VR+gx+osEjGRbKN7tR7N
+          p34ZD4YXT6Sc+oj8cI+u3I+MhUv0L9hMO5HarS/F5WxVUsBoBF8y+F0FiBArTlHaArBCvz5f1OsJ
+          CZ4V+z3MJf521TOpXSJVeS24/x3YE2SkyHnA7xXr8oNmrfwurg9gv1PjEyHMtUgpqg+zggDIvX4q
+          B0AtoqiZ79fT206yOmeIxh8Mfi635qY/V+h5u82Yv8rXUS8TbzZi1p4p4uYobys/rA9/N1hhechc
+          kMF+LOY839RvKXYN4cjpr5MQT2vnofmUB4bR2MBv9u9I+wfC4NGV57kNn1TVwGDOCz8/OZLCLNFn
+          NjutnT/zaL1ifWVVBDT25HkwYY7MAcMXBWe6B2yGVA9TegO/Y8Brhe/1FJ0HHurTr+0XpsAwUnD1
+          LICE0N1s32+ni9yvsdOgpG5nbek+c2YvqAK/HTLkmTT6i1jHnE7jEV/s3zHbYYnkeC8K7ynP/Eoy
+          LOzM/f/dlHv7eIOF4iZpo92qMeMenBtyV5zJP+vGCA3afTuDIkGshxhSyAXkrsAQtmJPknqnS6lo
+          h8DhWFJjuhSolf97VtVmC6IrSZGL2fOgwmHL/fm4S4Wxv/SdVYwZLiSlw232HM0weFqvuQ/zTr8P
+          rg/iUzb3gHQ5itHyp1QbJwbmJt10vv4DEr061U9k5EU/GiX31cnjd0SX9GRikpanYyl1gppWCaxW
+          q5sBT5b5kOwgyIwRDBlB6eYJDMfYFQ9pnoSWXWf71PQyFIHjIBrdnuDMj3EypsORhKdxIQpvU6xM
+          Gfs8w7/AMvdM8wWgMZGNQVHKGaWDeNgcgx0GdWzTTjx9ekuZkFVYPNqwlhzl1egd0Mi08+j4maYV
+          8Rc5bF5JgEMCIK3OD23ERzzIMug2W5DZCcqXZfzeSei0kdl4QX8Dujb2ZL5xgDqdCEz24YrAT8he
+          UEsz5k06Qz7lfrR0dQNCtxFrZEbwfsVIiR4DVqhzfnzJAw6BOgkcLdcm64ry2OHylAbBqUwCt9EF
+          TyN8nkWMXl/e3D9m/GdROjmfAUn52KlKYCpKwvHpQidAzYa74p74WcfL5j9XAwHX/s1pR8DTAbhe
+          cq8Vqb/X2113ShhAPjxmXkz8CkxyIWkQi3kWljKv+HjroX6qFLx9n2xCQI5OznZmqOzi/sKhAvPh
+          TbjHDSqhofKUQXDUfLxOepekCsaKpk7F5eCf9dhctFefszklWRiDkAIkUkQzG3e28oGv49xArevA
+          S9eZ46hlhrMuAAX+h6zDYFaDlR7AP71uV+Hz4X7HHF1AaGnNidqfW2zB7zSktl1dQNWJGF65UxD8
+          uPZKmOPP2BYXKRoAHHslYeWLzVKcmKZQjVjhpCqaak4MMOK2bg36VADzwG+vhUrBZd/uq19r8qKI
+          8lTRHgOocA+1snIVP5hce60z7cM2Z0jjiRfBz1cDdMo4nr6JPj2X04h8PzJLLKpK4e9d0v1sMVNl
+          /DFCMB0GCSqGSIb3DQEJFDEQHg4AZwBhAGwAZQByAGkAYTAhBgkqhkiG9w0BCRUxFAQSVGltZSAx
+          Nzk2MDExNTA2MjAzMIIEIQYJKoZIhvcNAQcGoIIEEjCCBA4CAQAwggQHBgkqhkiG9w0BBwEwZgYJ
+          KoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFLdLHu6tC9TmAdPr0VS3s6c/C38BAgInEAIBIDAM
+          BggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQqFpt6wi0N1oGilRWWJt9/4CCA5BFNFv3KKyFQM03
+          iRAwFPRcCa6zYpymQ3grkbHpL9v3/+RDh99IccvDRXWE++GGIYzPNACH7OMrYNkFAMa+f7be89Gx
+          gQpvqxd56RMRxQ1UxpXwDKRo5jbc+/8kiB3ewrlMO48+CbNMN1RX8qxCtDQudryyEUjJwJgdSXy+
+          43UaJ2yI2lRsmynsBOZuOWqB7JGGB/JZUMDuvJOZpAFdLqmF7El3A5rZ47j9DAiMHIkpml83BY0z
+          eVLh3BPOXOhJ6f23NFbrvNJG8bQnY3yXYUE1YQin0TvT1W+hLStzQ19jFTmUEkw8iRFcDP3AWp5e
+          /1X5msh8ybnFY5wakhxsqhLmMkWOi7BoFynXm+Ra/m5xQX169mPxRbdHs+a+xlA0jnZXwQWCloVb
+          blfHoFJbQ4pOVQf3+3JAYlpIIaBQniryfjYL4rtWkXbULLt6ggJsatAbu63mNPkS4a4wQTekYQjS
+          7no8IPmeb6Ad8FWTmBc4+w6ZmGB/dyYNl7gwl2rR1CIQ1BTo4pUfNXVurKxplkmH3/CXFXhNoGJW
+          Ne+Xh7eyTRVzUK+YOlJQfD9J4wUOjV6ynWIDZD8j79WaLOs/B/YcMi4oi8sR4rBx/qN7htpt8mzz
+          rLZjsXNbsL9VoQOLzLpqlaYCoJ41kTyuTMiCa5zPlWHKPW+P9XKXp03viZDprUDONl3ix1vQVusb
+          0BuslczH3ImT16VWxJSwIWD6IiVVECgYwgCzKFxDUzhRcPUQ8RxuNc00erEi60kFW+WfEe9yMkPt
+          T/SuNLXjd09ApK0E2vu6xn6D+0BgI4+RZ4Kd83m64qTycDoc6fGXvVdvGTYJPQsgVxFfk3N3KOSA
+          empjP4uIBeuEZyyRyqy0oLj4K3QSRKcsmOmzL3ECC8KnCCRaMyfVmzxGY5MOalEKummJE8dHQBak
+          nyqXsIXBFNjIm3uEQQzy6IjBEZ1B3Vuo7IEH+fjynmc/XLOvvOxkNxH2tosKnNns14mYBzjFN+/1
+          EHPv5+m19eFpCWgjFXZX+z3+F+CAHM5VE10SwTMqoG8K0IOvIx8N2qomYg9LBXw1c2cHNmqFuuep
+          vAj9S/P4qEa3I49rUv7O15+kGiuyhNxpIXyp1YFkgokA3qv3DoqvZxTMLLOm3mf+RomTGQZx22T9
+          NDCxQu2g9Oap9iwJS4PNEFsyqvY8FM5kbNEA9PZ89QLnwYItDodk0siT/ZtmOAAwTTAxMA0GCWCG
+          SAFlAwQCAQUABCCZ4Uqmzmj2MylwMdPjdBOUe7oSWQsL/g4bp7EhB0pkWgQUnlf+wEX7BzkSXMvk
+          oPf/xAI9jHwCAicQ
+          __GALERIA_EOF__
+          mkdir -p "app"
+          cat > "app/proguard-rules.pro" <<'__GALERIA_EOF__'
+          # Regras do R8 para a Galeria
+          -dontwarn **
+          __GALERIA_EOF__
+          mkdir -p "app/src/main"
+          cat > "app/src/main/AndroidManifest.xml" <<'__GALERIA_EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:tools="http://schemas.android.com/tools">
+
+              <!-- Android 11+: acesso a todos os arquivos (necessario para ler pastas ocultas .nome) -->
+              <uses-permission
+                  android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+                  tools:ignore="ScopedStorage" />
+
+              <!-- Android 10 ou menor -->
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+              <uses-permission
+                  android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+                  android:maxSdkVersion="29" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="@string/app_name"
+                  android:requestLegacyExternalStorage="true"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.MinhaGaleria">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+              </application>
+          </manifest>
+          __GALERIA_EOF__
+          mkdir -p "app/src/main/java/com/minhagaleria/app"
+          cat > "app/src/main/java/com/minhagaleria/app/Data.kt" <<'__GALERIA_EOF__'
+          package com.minhagaleria.app
+
+          import android.content.Context
+          import java.io.File
+
+          data class MediaItem(
+              val path: String,
+              val name: String,
+              val modified: Long,
+              val size: Long,
+              val isVideo: Boolean,
+          ) {
+              val folderPath: String get() = path.substringBeforeLast('/')
+          }
+
+          /** key = caminho da pasta que identifica o album. */
+          data class Album(
+              val key: String,
+              val name: String,
+              val hidden: Boolean,
+              val count: Int,
+              val cover: MediaItem,
+              val latest: Long,
+          )
+
+          /** Um grupo de albuns criado pelo usuario (como na galeria da Samsung). */
+          data class AlbumGroup(val name: String, val albums: List<String>)
+
+          sealed interface AlbumEntry {
+              val sortKey: Long
+          }
+
+          data class SingleEntry(val album: Album) : AlbumEntry {
+              override val sortKey: Long get() = album.latest
+          }
+
+          data class GroupEntry(val name: String, val albums: List<Album>) : AlbumEntry {
+              override val sortKey: Long get() = albums.maxOf { it.latest }
+          }
+
+          object MediaScanner {
+              private val imageExt = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif", "avif")
+              private val videoExt = setOf("mp4", "mkv", "webm", "3gp", "mov", "avi", "m4v")
+
+              /**
+               * Varre as pastas escolhidas (e todas as subpastas), inclusive as ocultas
+               * (nome comecando com ponto) quando includeHiddenSubfolders = true.
+               * Uma pasta adicionada diretamente pelo usuario sempre e lida, mesmo que seja oculta.
+               */
+              fun scan(roots: Collection<String>, includeHiddenSubfolders: Boolean): List<MediaItem> {
+                  val seen = HashSet<String>()
+                  val out = ArrayList<MediaItem>()
+                  for (root in roots) {
+                      val rootFile = File(root)
+                      if (!rootFile.isDirectory) continue
+                      rootFile.walkTopDown()
+                          .onEnter { dir -> dir == rootFile || includeHiddenSubfolders || !dir.name.startsWith(".") }
+                          .onFail { _, _ -> }
+                          .forEach { f ->
+                              if (!f.isFile) return@forEach
+                              val ext = f.extension.lowercase()
+                              val video = ext in videoExt
+                              if (!video && ext !in imageExt) return@forEach
+                              if (!seen.add(f.absolutePath)) return@forEach
+                              out.add(MediaItem(f.absolutePath, f.name, f.lastModified(), f.length(), video))
+                          }
+                  }
+                  out.sortByDescending { it.modified }
+                  return out
+              }
+          }
+
+          /** Guarda a ultima lista no aparelho para o app abrir na hora, antes de reler as pastas. */
+          object MediaCache {
+              private fun file(ctx: Context) = File(ctx.filesDir, "media_cache.tsv")
+
+              fun load(ctx: Context): List<MediaItem> {
+                  return try {
+                      val f = file(ctx)
+                      if (!f.exists()) {
+                          emptyList()
+                      } else {
+                          f.useLines { lines ->
+                              lines.mapNotNull { line ->
+                                  val p = line.split('\t')
+                                  if (p.size < 4) {
+                                      null
+                                  } else {
+                                      MediaItem(
+                                          path = p[0],
+                                          name = p[0].substringAfterLast('/'),
+                                          modified = p[1].toLongOrNull() ?: 0L,
+                                          size = p[2].toLongOrNull() ?: 0L,
+                                          isVideo = p[3] == "1",
+                                      )
+                                  }
+                              }.toList()
+                          }
+                      }
+                  } catch (e: Exception) {
+                      emptyList()
+                  }
+              }
+
+              fun save(ctx: Context, items: List<MediaItem>) {
+                  try {
+                      file(ctx).bufferedWriter().use { w ->
+                          for (m in items) {
+                              if (m.path.contains('\t') || m.path.contains('\n')) continue
+                              w.write(m.path + "\t" + m.modified + "\t" + m.size + "\t" + (if (m.isVideo) "1" else "0"))
+                              w.newLine()
+                          }
+                      }
+                  } catch (e: Exception) {
+                      // sem problema: o cache e so para abrir mais rapido
+                  }
+              }
+          }
+
+          /**
+           * Define em qual album cada foto fica.
+           * separate = true: um album por pasta (inclui subpastas como albuns proprios).
+           * separate = false: um album so por pasta adicionada (as subpastas ficam dentro dela).
+           */
+          fun albumKeyFor(m: MediaItem, roots: List<String>, separate: Boolean): String {
+              if (separate) return m.folderPath
+              var best: String? = null
+              for (r in roots) {
+                  if (m.path.startsWith("$r/") && (best == null || r.length > best.length)) best = r
+              }
+              return best ?: m.folderPath
+          }
+
+          fun buildAlbums(
+              items: List<MediaItem>,
+              roots: List<String>,
+              separate: Boolean,
+              covers: Map<String, String>,
+          ): List<Album> =
+              items.groupBy { albumKeyFor(it, roots, separate) }
+                  .map { (key, list) ->
+                      val custom = covers[key]?.let { c -> list.firstOrNull { it.path == c } }
+                      val name = if (key.endsWith("/emulated/0")) "Armazenamento interno" else key.substringAfterLast('/')
+                      Album(key, name, Utils.isHiddenPath(key), list.size, custom ?: list.first(), list.first().modified)
+                  }
+                  .sortedByDescending { it.latest }
+          __GALERIA_EOF__
+          mkdir -p "app/src/main/java/com/minhagaleria/app"
+          cat > "app/src/main/java/com/minhagaleria/app/GalleryViewModel.kt" <<'__GALERIA_EOF__'
+          package com.minhagaleria.app
+
+          import android.app.Application
+          import android.os.Environment
+          import androidx.compose.foundation.lazy.grid.LazyGridState
+          import androidx.compose.runtime.derivedStateOf
+          import androidx.compose.runtime.getValue
+          import androidx.compose.runtime.mutableIntStateOf
+          import androidx.compose.runtime.mutableStateListOf
+          import androidx.compose.runtime.mutableStateOf
+          import androidx.compose.runtime.setValue
+          import androidx.lifecycle.AndroidViewModel
+          import androidx.lifecycle.viewModelScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.Job
+          import kotlinx.coroutines.launch
+          import kotlinx.coroutines.withContext
+          import java.io.File
+
+          sealed interface Screen {
+              data object Main : Screen
+              data class AlbumView(val key: String) : Screen
+              data class Group(val name: String) : Screen
+              data class CoverPicker(val key: String) : Screen
+              data class Viewer(val scope: String?, val startPath: String) : Screen
+              data object Picker : Screen
+          }
+
+          class GalleryViewModel(app: Application) : AndroidViewModel(app) {
+              private val store = FolderStore(app)
+
+              var folders by mutableStateOf(store.folders())
+                  private set
+              var includeHidden by mutableStateOf(store.includeHidden)
+                  private set
+              var separateAlbums by mutableStateOf(store.separateAlbums)
+                  private set
+              var covers by mutableStateOf(store.covers())
+                  private set
+              var groups by mutableStateOf(store.groups())
+                  private set
+
+              // Comeca com a ultima lista salva, assim o app abre na hora.
+              var media by mutableStateOf(MediaCache.load(app))
+                  private set
+              var loading by mutableStateOf(false)
+                  private set
+              var selected by mutableStateOf<Set<String>>(emptySet())
+                  private set
+
+              /** 0 = Fotos, 1 = Albuns, 2 = Pastas */
+              var tab by mutableIntStateOf(0)
+
+              val photosGridState = LazyGridState()
+              val albumsGridState = LazyGridState()
+              var albumGridState = LazyGridState()
+                  private set
+
+              val albums by derivedStateOf { buildAlbums(media, folders, separateAlbums, covers) }
+
+              /** Itens da aba Albuns: albuns soltos e grupos. */
+              val albumEntries by derivedStateOf {
+                  val byKey = albums.associateBy { it.key }
+                  val inGroup = HashSet<String>()
+                  val out = ArrayList<AlbumEntry>()
+                  for (g in groups) {
+                      val list = g.albums.mapNotNull { byKey[it] }
+                      if (list.isNotEmpty()) {
+                          out.add(GroupEntry(g.name, list))
+                          inGroup.addAll(g.albums)
+                      }
+                  }
+                  for (a in albums) if (a.key !in inGroup) out.add(SingleEntry(a))
+                  out.sortedByDescending { it.sortKey }
+              }
+
+              private val backStack = mutableStateListOf<Screen>(Screen.Main)
+              val screen: Screen get() = backStack.last()
+              val canGoBack: Boolean get() = backStack.size > 1
+
+              private var job: Job? = null
+              private var loadedOnce = false
+
+              // ---------- navegacao ----------
+
+              fun push(s: Screen) {
+                  backStack.add(s)
+              }
+
+              fun pop() {
+                  if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+              }
+
+              fun openAlbum(key: String) {
+                  albumGridState = LazyGridState()
+                  backStack.add(Screen.AlbumView(key))
+              }
+
+              /** Em qual album esta esta foto, conforme a opcao escolhida. */
+              fun keyOf(m: MediaItem): String = albumKeyFor(m, folders, separateAlbums)
+
+              // ---------- selecao ----------
+
+              fun toggleSelect(path: String) {
+                  selected = if (path in selected) selected - path else selected + path
+              }
+
+              fun clearSelection() {
+                  selected = emptySet()
+              }
+
+              // ---------- pastas ----------
+
+              fun addFolder(path: String) {
+                  if (path in folders) return
+                  folders = (folders + path).sorted()
+                  store.setFolders(folders)
+                  refresh()
+              }
+
+              fun removeFolder(path: String) {
+                  folders = folders - path
+                  store.setFolders(folders)
+                  refresh()
+              }
+
+              fun addDefaults() {
+                  val root = Environment.getExternalStorageDirectory()
+                  val extra = listOf("DCIM", "Pictures")
+                      .map { File(root, it) }
+                      .filter { it.isDirectory }
+                      .map { it.absolutePath }
+                  folders = (folders + extra).distinct().sorted()
+                  store.setFolders(folders)
+                  refresh()
+              }
+
+              fun updateIncludeHidden(value: Boolean) {
+                  includeHidden = value
+                  store.includeHidden = value
+                  refresh()
+              }
+
+              fun updateSeparateAlbums(value: Boolean) {
+                  separateAlbums = value
+                  store.separateAlbums = value
+              }
+
+              // ---------- capas ----------
+
+              /** path = null volta para a capa padrao. */
+              fun setCover(key: String, path: String?) {
+                  covers = if (path == null) covers - key else covers + (key to path)
+                  store.setCovers(covers)
+              }
+
+              // ---------- grupos ----------
+
+              fun groupOf(key: String): String? = groups.firstOrNull { key in it.albums }?.name
+
+              private fun saveGroups(list: List<AlbumGroup>) {
+                  groups = list
+                  store.setGroups(list)
+              }
+
+              /** Coloca o album no grupo (cria o grupo se ainda nao existir). Um album fica em um grupo so. */
+              fun addToGroup(key: String, name: String) {
+                  val n = name.trim()
+                  if (n.isEmpty()) return
+                  val cleaned = groups
+                      .map { g -> AlbumGroup(g.name, g.albums - key) }
+                      .filter { it.albums.isNotEmpty() || it.name == n }
+                  val next = if (cleaned.any { it.name == n }) {
+                      cleaned.map { if (it.name == n) AlbumGroup(n, it.albums + key) else it }
+                  } else {
+                      cleaned + AlbumGroup(n, listOf(key))
+                  }
+                  saveGroups(next)
+              }
+
+              fun removeFromGroup(key: String) {
+                  saveGroups(
+                      groups
+                          .map { g -> AlbumGroup(g.name, g.albums - key) }
+                          .filter { it.albums.isNotEmpty() },
+                  )
+              }
+
+              fun renameGroup(old: String, new: String) {
+                  val n = new.trim()
+                  if (n.isEmpty() || n == old || groups.any { it.name == n }) return
+                  saveGroups(groups.map { if (it.name == old) AlbumGroup(n, it.albums) else it })
+              }
+
+              fun ungroup(name: String) {
+                  saveGroups(groups.filter { it.name != name })
+              }
+
+              // ---------- leitura dos arquivos ----------
+
+              fun ensureLoaded() {
+                  if (!loadedOnce) {
+                      loadedOnce = true
+                      refresh()
+                  }
+              }
+
+              fun refresh() {
+                  loadedOnce = true
+                  job?.cancel()
+                  job = viewModelScope.launch {
+                      loading = true
+                      val roots = folders
+                      val hidden = includeHidden
+                      val list = withContext(Dispatchers.IO) {
+                          val scanned = MediaScanner.scan(roots, hidden)
+                          MediaCache.save(getApplication<Application>(), scanned)
+                          scanned
+                      }
+                      media = list
+                      loading = false
+                  }
+              }
+          }
+          __GALERIA_EOF__
+          mkdir -p "app/src/main/java/com/minhagaleria/app"
+          cat > "app/src/main/java/com/minhagaleria/app/MainActivity.kt" <<'__GALERIA_EOF__'
+          package com.minhagaleria.app
+
+          import android.os.Build
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.BackHandler
+          import androidx.activity.compose.setContent
+          import androidx.activity.enableEdgeToEdge
+          import androidx.compose.foundation.isSystemInDarkTheme
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.darkColorScheme
+          import androidx.compose.material3.dynamicDarkColorScheme
+          import androidx.compose.material3.dynamicLightColorScheme
+          import androidx.compose.material3.lightColorScheme
+          import androidx.compose.runtime.Composable
+          import androidx.compose.runtime.LaunchedEffect
+          import androidx.compose.runtime.getValue
+          import androidx.compose.runtime.mutableStateOf
+          import androidx.compose.runtime.remember
+          import androidx.compose.runtime.setValue
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.lifecycle.Lifecycle
+          import androidx.lifecycle.compose.LifecycleEventEffect
+          import androidx.lifecycle.viewmodel.compose.viewModel
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  enableEdgeToEdge()
+                  setContent {
+                      GalleryTheme {
+                          GalleryApp()
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          fun GalleryTheme(content: @Composable () -> Unit) {
+              val dark = isSystemInDarkTheme()
+              val ctx = LocalContext.current
+              val scheme = when {
+                  Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                      if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+                  dark -> darkColorScheme()
+                  else -> lightColorScheme()
+              }
+              MaterialTheme(colorScheme = scheme, content = content)
+          }
+
+          @Composable
+          fun GalleryApp(vm: GalleryViewModel = viewModel()) {
+              val ctx = LocalContext.current
+              var access by remember { mutableStateOf(Utils.hasStorageAccess(ctx)) }
+
+              // Ao voltar da tela de permissao do Android, confere de novo.
+              LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                  access = Utils.hasStorageAccess(ctx)
+              }
+
+              LaunchedEffect(access) {
+                  if (access) vm.ensureLoaded()
+              }
+
+              if (!access) {
+                  PermissionScreen(onChanged = { access = Utils.hasStorageAccess(ctx) })
+              } else {
+                  BackHandler(enabled = vm.selected.isNotEmpty() || vm.canGoBack) {
+                      if (vm.selected.isNotEmpty()) vm.clearSelection() else vm.pop()
+                  }
+
+                  when (val s = vm.screen) {
+                      Screen.Main -> MainScreen(vm)
+                      is Screen.AlbumView -> AlbumScreen(vm, s.key)
+                      is Screen.Group -> GroupScreen(vm, s.name)
+                      is Screen.CoverPicker -> CoverPickerScreen(vm, s.key)
+                      is Screen.Viewer -> ViewerScreen(vm, s.scope, s.startPath)
+                      Screen.Picker -> PickerScreen(vm)
+                  }
+              }
+          }
+          __GALERIA_EOF__
+          mkdir -p "app/src/main/java/com/minhagaleria/app"
+          cat > "app/src/main/java/com/minhagaleria/app/Prefs.kt" <<'__GALERIA_EOF__'
+          package com.minhagaleria.app
+
+          import android.content.Context
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          /** Guarda as pastas, capas, grupos e opcoes do app. */
+          class FolderStore(context: Context) {
+              private val sp = context.getSharedPreferences("galeria", Context.MODE_PRIVATE)
+
+              fun folders(): List<String> =
+                  (sp.getStringSet("folders", emptySet()) ?: emptySet()).toList().sorted()
+
+              fun setFolders(list: Collection<String>) {
+                  sp.edit().putStringSet("folders", list.toSet()).apply()
+              }
+
+              var includeHidden: Boolean
+                  get() = sp.getBoolean("include_hidden", true)
+                  set(value) {
+                      sp.edit().putBoolean("include_hidden", value).apply()
+                  }
+
+              var separateAlbums: Boolean
+                  get() = sp.getBoolean("separate_albums", true)
+                  set(value) {
+                      sp.edit().putBoolean("separate_albums", value).apply()
+                  }
+
+              // ---------- capas: chave do album -> caminho da foto ----------
+
+              fun covers(): Map<String, String> {
+                  return try {
+                      val o = JSONObject(sp.getString("covers", "{}") ?: "{}")
+                      val map = HashMap<String, String>()
+                      val it = o.keys()
+                      while (it.hasNext()) {
+                          val k = it.next()
+                          map[k] = o.getString(k)
+                      }
+                      map
+                  } catch (e: Exception) {
+                      emptyMap()
+                  }
+              }
+
+              fun setCovers(map: Map<String, String>) {
+                  val o = JSONObject()
+                  for ((k, v) in map) o.put(k, v)
+                  sp.edit().putString("covers", o.toString()).apply()
+              }
+
+              // ---------- grupos de albuns ----------
+
+              fun groups(): List<AlbumGroup> {
+                  return try {
+                      val arr = JSONArray(sp.getString("groups", "[]") ?: "[]")
+                      val out = ArrayList<AlbumGroup>()
+                      for (i in 0 until arr.length()) {
+                          val o = arr.getJSONObject(i)
+                          val a = o.getJSONArray("albums")
+                          val list = ArrayList<String>()
+                          for (j in 0 until a.length()) list.add(a.getString(j))
+                          out.add(AlbumGroup(o.getString("name"), list))
+                      }
+                      out
+                  } catch (e: Exception) {
+                      emptyList()
+                  }
+              }
+
+              fun setGroups(list: List<AlbumGroup>) {
+                  val arr = JSONArray()
+                  for (g in list) {
+                      val albums = JSONArray()
+                      for (a in g.albums) albums.put(a)
+                      arr.put(JSONObject().put("name", g.name).put("albums", albums))
+                  }
+                  sp.edit().putString("groups", arr.toString()).apply()
+              }
+          }
+          __GALERIA_EOF__
+          mkdir -p "app/src/main/java/com/minhagaleria/app"
+          cat > "app/src/main/java/com/minhagaleria/app/Screens.kt" <<'__GALERIA_EOF__'
+          package com.minhagaleria.app
+
+          import android.Manifest
+          import android.os.Build
+          import android.text.format.DateUtils
+          import android.widget.Toast
+          import androidx.activity.compose.BackHandler
+          import androidx.activity.compose.rememberLauncherForActivityResult
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.compose.foundation.ExperimentalFoundationApi
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.border
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.combinedClickable
+          import androidx.compose.foundation.layout.Arrangement
+          import androidx.compose.foundation.layout.Box
+          import androidx.compose.foundation.layout.Column
+          import androidx.compose.foundation.layout.ColumnScope
+          import androidx.compose.foundation.layout.PaddingValues
+          import androidx.compose.foundation.layout.Row
+          import androidx.compose.foundation.layout.Spacer
+          import androidx.compose.foundation.layout.aspectRatio
+          import androidx.compose.foundation.layout.fillMaxHeight
+          import androidx.compose.foundation.layout.fillMaxSize
+          import androidx.compose.foundation.layout.fillMaxWidth
+          import androidx.compose.foundation.layout.height
+          import androidx.compose.foundation.layout.navigationBarsPadding
+          import androidx.compose.foundation.layout.padding
+          import androidx.compose.foundation.layout.size
+          import androidx.compose.foundation.layout.systemBarsPadding
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.grid.GridCells
+          import androidx.compose.foundation.lazy.grid.GridItemSpan
+          import androidx.compose.foundation.lazy.grid.LazyGridState
+          import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+          import androidx.compose.foundation.shape.CircleShape
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material.icons.Icons
+          import androidx.compose.material.icons.automirrored.filled.ArrowBack
+          import androidx.compose.material.icons.filled.ArrowUpward
+          import androidx.compose.material.icons.filled.CheckCircle
+          import androidx.compose.material.icons.filled.Close
+          import androidx.compose.material.icons.filled.CreateNewFolder
+          import androidx.compose.material.icons.filled.Edit
+          import androidx.compose.material.icons.filled.Folder
+          import androidx.compose.material.icons.filled.FolderOpen
+          import androidx.compose.material.icons.filled.PhotoAlbum
+          import androidx.compose.material.icons.filled.PhotoLibrary
+          import androidx.compose.material.icons.filled.PlayArrow
+          import androidx.compose.material.icons.filled.Refresh
+          import androidx.compose.material.icons.filled.Share
+          import androidx.compose.material.icons.filled.VisibilityOff
+          import androidx.compose.material3.AlertDialog
+          import androidx.compose.material3.Button
+          import androidx.compose.material3.CircularProgressIndicator
+          import androidx.compose.material3.ExperimentalMaterial3Api
+          import androidx.compose.material3.ExtendedFloatingActionButton
+          import androidx.compose.material3.FilterChip
+          import androidx.compose.material3.HorizontalDivider
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.IconButton
+          import androidx.compose.material3.LinearProgressIndicator
+          import androidx.compose.material3.ListItem
+          import androidx.compose.material3.ListItemDefaults
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.NavigationBar
+          import androidx.compose.material3.NavigationBarItem
+          import androidx.compose.material3.OutlinedButton
+          import androidx.compose.material3.OutlinedTextField
+          import androidx.compose.material3.Scaffold
+          import androidx.compose.material3.Surface
+          import androidx.compose.material3.Switch
+          import androidx.compose.material3.Text
+          import androidx.compose.material3.TextButton
+          import androidx.compose.material3.TopAppBar
+          import androidx.compose.runtime.Composable
+          import androidx.compose.runtime.LaunchedEffect
+          import androidx.compose.runtime.getValue
+          import androidx.compose.runtime.mutableStateOf
+          import androidx.compose.runtime.remember
+          import androidx.compose.runtime.setValue
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.graphics.vector.ImageVector
+          import androidx.compose.ui.layout.ContentScale
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.style.TextAlign
+          import androidx.compose.ui.text.style.TextOverflow
+          import androidx.compose.ui.unit.dp
+          import coil.compose.AsyncImage
+          import coil.request.ImageRequest
+          import java.io.File
+          import java.util.TimeZone
+          import androidx.compose.foundation.lazy.items as listItems
+          import androidx.compose.foundation.lazy.grid.items as gridItems
+
+          // =====================================================================
+          // Miniatura leve (carrega so o tamanho necessario = rolagem fluida)
+          // =====================================================================
+
+          @Composable
+          fun Thumb(path: String, name: String, sizePx: Int, modifier: Modifier = Modifier) {
+              val ctx = LocalContext.current
+              val request = remember(path, sizePx) {
+                  ImageRequest.Builder(ctx)
+                      .data(File(path))
+                      .size(sizePx)
+                      .build()
+              }
+              AsyncImage(
+                  model = request,
+                  imageLoader = galleryLoader(ctx),
+                  contentDescription = name,
+                  contentScale = ContentScale.Crop,
+                  modifier = modifier,
+              )
+          }
+
+          // =====================================================================
+          // Permissao
+          // =====================================================================
+
+          @Composable
+          fun PermissionScreen(onChanged: () -> Unit) {
+              val ctx = LocalContext.current
+              val launcher = rememberLauncherForActivityResult(
+                  ActivityResultContracts.RequestMultiplePermissions(),
+              ) { onChanged() }
+
+              Column(
+                  modifier = Modifier
+                      .fillMaxSize()
+                      .systemBarsPadding()
+                      .padding(32.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  verticalArrangement = Arrangement.Center,
+              ) {
+                  Icon(
+                      Icons.Filled.FolderOpen,
+                      contentDescription = null,
+                      modifier = Modifier.size(72.dp),
+                      tint = MaterialTheme.colorScheme.primary,
+                  )
+                  Spacer(Modifier.height(16.dp))
+                  Text(
+                      "Acesso aos arquivos",
+                      style = MaterialTheme.typography.headlineSmall,
+                      fontWeight = FontWeight.SemiBold,
+                  )
+                  Spacer(Modifier.height(8.dp))
+                  Text(
+                      "Para ler as fotos das suas pastas, inclusive as ocultas (.nome), o app precisa de acesso a todos os arquivos do aparelho. Nada sai do seu celular.",
+                      textAlign = TextAlign.Center,
+                      style = MaterialTheme.typography.bodyMedium,
+                  )
+                  Spacer(Modifier.height(24.dp))
+                  Button(onClick = {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                          Utils.openAccessSettings(ctx)
+                      } else {
+                          launcher.launch(
+                              arrayOf(
+                                  Manifest.permission.READ_EXTERNAL_STORAGE,
+                                  Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                              ),
+                          )
+                      }
+                  }) {
+                      Text("Permitir acesso")
+                  }
+              }
+          }
+
+          // =====================================================================
+          // Tela principal (abas)
+          // =====================================================================
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          fun MainScreen(vm: GalleryViewModel) {
+              val selecting = vm.selected.isNotEmpty()
+              val titles = listOf("Fotos", "Álbuns", "Pastas")
+              val icons = listOf(Icons.Filled.PhotoLibrary, Icons.Filled.PhotoAlbum, Icons.Filled.Folder)
+
+              Scaffold(
+                  topBar = {
+                      if (selecting) {
+                          SelectionBar(vm)
+                      } else {
+                          TopAppBar(
+                              title = { Text(titles[vm.tab], fontWeight = FontWeight.SemiBold) },
+                              actions = {
+                                  IconButton(onClick = { vm.refresh() }) {
+                                      Icon(Icons.Filled.Refresh, contentDescription = "Atualizar")
+                                  }
+                              },
+                          )
+                      }
+                  },
+                  bottomBar = {
+                      if (!selecting) {
+                          NavigationBar {
+                              titles.forEachIndexed { i, title ->
+                                  NavigationBarItem(
+                                      selected = vm.tab == i,
+                                      onClick = { vm.tab = i },
+                                      icon = { Icon(icons[i], contentDescription = title) },
+                                      label = { Text(title) },
+                                  )
+                              }
+                          }
+                      }
+                  },
+              ) { pad ->
+                  Box(
+                      Modifier
+                          .padding(pad)
+                          .fillMaxSize(),
+                  ) {
+                      when (vm.tab) {
+                          0 -> PhotosTab(vm)
+                          1 -> AlbumsTab(vm)
+                          else -> FoldersTab(vm)
+                      }
+                      if (vm.loading) {
+                          LinearProgressIndicator(
+                              Modifier
+                                  .fillMaxWidth()
+                                  .align(Alignment.TopCenter),
+                          )
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun CenterMessage(
+              icon: ImageVector,
+              title: String,
+              text: String,
+              content: @Composable ColumnScope.() -> Unit = {},
+          ) {
+              Column(
+                  modifier = Modifier
+                      .fillMaxSize()
+                      .padding(32.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  verticalArrangement = Arrangement.Center,
+              ) {
+                  Icon(
+                      icon,
+                      contentDescription = null,
+                      modifier = Modifier.size(64.dp),
+                      tint = MaterialTheme.colorScheme.primary,
+                  )
+                  Spacer(Modifier.height(12.dp))
+                  Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                  Spacer(Modifier.height(6.dp))
+                  Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                  Spacer(Modifier.height(20.dp))
+                  content()
+              }
+          }
+
+          @Composable
+          private fun EmptyFolders(vm: GalleryViewModel) {
+              CenterMessage(
+                  icon = Icons.Filled.CreateNewFolder,
+                  title = "Adicione suas pastas",
+                  text = "Escolha as pastas com fotos e vídeos que você quer ver aqui. Pastas ocultas (.nome) também funcionam.",
+              ) {
+                  Button(onClick = { vm.push(Screen.Picker) }) { Text("Escolher pasta") }
+                  Spacer(Modifier.height(8.dp))
+                  OutlinedButton(onClick = { vm.addDefaults() }) { Text("Usar DCIM e Pictures") }
+              }
+          }
+
+          // =====================================================================
+          // Aba Fotos
+          // =====================================================================
+
+          @Composable
+          private fun PhotosTab(vm: GalleryViewModel) {
+              if (vm.folders.isEmpty()) {
+                  EmptyFolders(vm)
+              } else if (vm.media.isEmpty()) {
+                  if (vm.loading) {
+                      Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                          CircularProgressIndicator()
+                      }
+                  } else {
+                      CenterMessage(
+                          icon = Icons.Filled.PhotoLibrary,
+                          title = "Nenhuma foto encontrada",
+                          text = "Não achei fotos nem vídeos nas pastas adicionadas. Confira a aba Pastas.",
+                      )
+                  }
+              } else {
+                  MediaGrid(vm, vm.media, scope = null, state = vm.photosGridState, grouped = true)
+              }
+          }
+
+          @Composable
+          private fun MediaGrid(
+              vm: GalleryViewModel,
+              items: List<MediaItem>,
+              scope: String?,
+              state: LazyGridState,
+              grouped: Boolean,
+          ) {
+              val ctx = LocalContext.current
+              val groups = remember(items, grouped) {
+                  if (grouped) {
+                      val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_YEAR
+                      val tz = TimeZone.getDefault()
+                      items
+                          .groupBy { (it.modified + tz.getOffset(it.modified)) / 86_400_000L }
+                          .values
+                          .map { list -> DateUtils.formatDateTime(ctx, list[0].modified, flags) to list }
+                  } else {
+                      listOf("" to items)
+                  }
+              }
+
+              LazyVerticalGrid(
+                  columns = GridCells.Adaptive(110.dp),
+                  state = state,
+                  modifier = Modifier.fillMaxSize(),
+                  contentPadding = PaddingValues(2.dp),
+                  horizontalArrangement = Arrangement.spacedBy(2.dp),
+                  verticalArrangement = Arrangement.spacedBy(2.dp),
+              ) {
+                  groups.forEach { (label, list) ->
+                      if (grouped) {
+                          item(key = "h_" + label, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                              Text(
+                                  label,
+                                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                  style = MaterialTheme.typography.titleSmall,
+                                  fontWeight = FontWeight.SemiBold,
+                              )
+                          }
+                      }
+                      gridItems(list, key = { it.path }, contentType = { "media" }) { m -> MediaCell(vm, m, scope) }
+                  }
+              }
+          }
+
+          @OptIn(ExperimentalFoundationApi::class)
+          @Composable
+          private fun MediaCell(vm: GalleryViewModel, m: MediaItem, scope: String?) {
+              val selected = m.path in vm.selected
+              val selecting = vm.selected.isNotEmpty()
+
+              Box(
+                  Modifier
+                      .aspectRatio(1f)
+                      .combinedClickable(
+                          onClick = {
+                              if (selecting) vm.toggleSelect(m.path) else vm.push(Screen.Viewer(scope, m.path))
+                          },
+                          onLongClick = { vm.toggleSelect(m.path) },
+                      ),
+              ) {
+                  Thumb(
+                      path = m.path,
+                      name = m.name,
+                      sizePx = 320,
+                      modifier = Modifier
+                          .fillMaxSize()
+                          .padding(if (selected) 10.dp else 0.dp)
+                          .clip(RoundedCornerShape(if (selected) 10.dp else 0.dp)),
+                  )
+                  if (m.isVideo) {
+                      Icon(
+                          Icons.Filled.PlayArrow,
+                          contentDescription = "Vídeo",
+                          tint = Color.White,
+                          modifier = Modifier
+                              .align(Alignment.BottomStart)
+                              .padding(4.dp)
+                              .size(22.dp)
+                              .background(Color(0x66000000), CircleShape),
+                      )
+                  }
+                  if (selecting) {
+                      if (selected) {
+                          Icon(
+                              Icons.Filled.CheckCircle,
+                              contentDescription = "Selecionada",
+                              tint = MaterialTheme.colorScheme.primary,
+                              modifier = Modifier
+                                  .align(Alignment.TopStart)
+                                  .padding(6.dp)
+                                  .size(24.dp)
+                                  .background(Color.White, CircleShape),
+                          )
+                      } else {
+                          Box(
+                              Modifier
+                                  .align(Alignment.TopStart)
+                                  .padding(6.dp)
+                                  .size(22.dp)
+                                  .border(2.dp, Color.White, CircleShape),
+                          )
+                      }
+                  }
+              }
+          }
+
+          // =====================================================================
+          // Barra de selecao (so compartilhar)
+          // =====================================================================
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          private fun SelectionBar(vm: GalleryViewModel) {
+              val ctx = LocalContext.current
+              TopAppBar(
+                  navigationIcon = {
+                      IconButton(onClick = { vm.clearSelection() }) {
+                          Icon(Icons.Filled.Close, contentDescription = "Cancelar seleção")
+                      }
+                  },
+                  title = { Text(vm.selected.size.toString() + " selecionado(s)") },
+                  actions = {
+                      IconButton(onClick = { Utils.shareFiles(ctx, vm.selected.toList()) }) {
+                          Icon(Icons.Filled.Share, contentDescription = "Compartilhar")
+                      }
+                  },
+              )
+          }
+
+          // =====================================================================
+          // Aba Albuns (albuns soltos + grupos)
+          // =====================================================================
+
+          @Composable
+          private fun AlbumsTab(vm: GalleryViewModel) {
+              var optionsAlbum by remember { mutableStateOf<Album?>(null) }
+              var optionsGroup by remember { mutableStateOf<String?>(null) }
+
+              if (vm.folders.isEmpty()) {
+                  EmptyFolders(vm)
+              } else if (vm.albumEntries.isEmpty()) {
+                  if (vm.loading) {
+                      Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                          CircularProgressIndicator()
+                      }
+                  } else {
+                      CenterMessage(
+                          icon = Icons.Filled.PhotoAlbum,
+                          title = "Nenhum álbum",
+                          text = "Cada pasta com fotos vira um álbum aqui.",
+                      )
+                  }
+              } else {
+                  LazyVerticalGrid(
+                      columns = GridCells.Fixed(2),
+                      state = vm.albumsGridState,
+                      modifier = Modifier.fillMaxSize(),
+                      contentPadding = PaddingValues(12.dp),
+                      horizontalArrangement = Arrangement.spacedBy(12.dp),
+                      verticalArrangement = Arrangement.spacedBy(12.dp),
+                  ) {
+                      gridItems(
+                          vm.albumEntries,
+                          key = { e ->
+                              when (e) {
+                                  is SingleEntry -> "a:" + e.album.key
+                                  is GroupEntry -> "g:" + e.name
+                              }
+                          },
+                          contentType = { e -> if (e is GroupEntry) "group" else "album" },
+                      ) { e ->
+                          when (e) {
+                              is SingleEntry -> AlbumCard(
+                                  album = e.album,
+                                  onClick = { vm.openAlbum(e.album.key) },
+                                  onLongClick = { optionsAlbum = e.album },
+                              )
+                              is GroupEntry -> GroupCard(
+                                  entry = e,
+                                  onClick = { vm.push(Screen.Group(e.name)) },
+                                  onLongClick = { optionsGroup = e.name },
+                              )
+                          }
+                      }
+                  }
+              }
+
+              optionsAlbum?.let { a -> AlbumOptionsDialog(vm, a) { optionsAlbum = null } }
+              optionsGroup?.let { g -> GroupOptionsDialog(vm, g) { optionsGroup = null } }
+          }
+
+          @OptIn(ExperimentalFoundationApi::class)
+          @Composable
+          private fun AlbumCard(album: Album, onClick: () -> Unit, onLongClick: () -> Unit) {
+              Column(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+                  Box(
+                      Modifier
+                          .fillMaxWidth()
+                          .aspectRatio(1f)
+                          .clip(RoundedCornerShape(16.dp)),
+                  ) {
+                      Thumb(
+                          path = album.cover.path,
+                          name = album.name,
+                          sizePx = 480,
+                          modifier = Modifier.fillMaxSize(),
+                      )
+                      if (album.hidden) {
+                          Icon(
+                              Icons.Filled.VisibilityOff,
+                              contentDescription = "Pasta oculta",
+                              tint = Color.White,
+                              modifier = Modifier
+                                  .align(Alignment.TopEnd)
+                                  .padding(8.dp)
+                                  .size(26.dp)
+                                  .background(Color(0x99000000), CircleShape)
+                                  .padding(4.dp),
+                          )
+                      }
+                  }
+                  Text(
+                      album.name,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      fontWeight = FontWeight.Medium,
+                      modifier = Modifier.padding(top = 6.dp),
+                  )
+                  Text(
+                      album.count.toString(),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+              }
+          }
+
+          /** Grupo de albuns: capa com "pilha" atras, como na galeria da Samsung. */
+          @OptIn(ExperimentalFoundationApi::class)
+          @Composable
+          private fun GroupCard(entry: GroupEntry, onClick: () -> Unit, onLongClick: () -> Unit) {
+              val first = entry.albums.first()
+              val total = entry.albums.sumOf { it.count }
+              Column(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+                  Box(
+                      Modifier
+                          .fillMaxWidth()
+                          .aspectRatio(1f),
+                  ) {
+                      Box(
+                          Modifier
+                              .align(Alignment.TopCenter)
+                              .fillMaxWidth(0.84f)
+                              .fillMaxHeight(0.92f)
+                              .clip(RoundedCornerShape(16.dp))
+                              .background(MaterialTheme.colorScheme.surfaceVariant),
+                      )
+                      Box(
+                          Modifier
+                              .align(Alignment.TopCenter)
+                              .padding(top = 7.dp)
+                              .fillMaxWidth(0.92f)
+                              .fillMaxHeight(0.92f)
+                              .clip(RoundedCornerShape(16.dp))
+                              .background(MaterialTheme.colorScheme.secondaryContainer),
+                      )
+                      Thumb(
+                          path = first.cover.path,
+                          name = entry.name,
+                          sizePx = 480,
+                          modifier = Modifier
+                              .align(Alignment.BottomCenter)
+                              .fillMaxWidth()
+                              .fillMaxHeight(0.88f)
+                              .clip(RoundedCornerShape(16.dp)),
+                      )
+                  }
+                  Text(
+                      entry.name,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      fontWeight = FontWeight.Medium,
+                      modifier = Modifier.padding(top = 6.dp),
+                  )
+                  Text(
+                      entry.albums.size.toString() + " álbuns · " + total,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+              }
+          }
+
+          @Composable
+          private fun OptionRow(text: String, onClick: () -> Unit) {
+              ListItem(
+                  modifier = Modifier.clickable(onClick = onClick),
+                  headlineContent = { Text(text) },
+                  colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+              )
+          }
+
+          /** Menu do album (segurar o album): capa e grupo. */
+          @Composable
+          fun AlbumOptionsDialog(vm: GalleryViewModel, album: Album, onDismiss: () -> Unit) {
+              var step by remember { mutableStateOf(0) }
+              var newName by remember { mutableStateOf("") }
+              val currentGroup = vm.groupOf(album.key)
+
+              if (step == 0) {
+                  AlertDialog(
+                      onDismissRequest = onDismiss,
+                      title = { Text(album.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                      text = {
+                          Column {
+                              OptionRow("Escolher foto de capa") {
+                                  onDismiss()
+                                  vm.push(Screen.CoverPicker(album.key))
+                              }
+                              if (vm.covers.containsKey(album.key)) {
+                                  OptionRow("Voltar para a capa padrão") {
+                                      vm.setCover(album.key, null)
+                                      onDismiss()
+                                  }
+                              }
+                              OptionRow(if (currentGroup == null) "Adicionar a um grupo" else "Mover para outro grupo") {
+                                  step = 1
+                              }
+                              if (currentGroup != null) {
+                                  OptionRow("Tirar do grupo \"" + currentGroup + "\"") {
+                                      vm.removeFromGroup(album.key)
+                                      onDismiss()
+                                  }
+                              }
+                          }
+                      },
+                      confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
+                  )
+              } else if (step == 1) {
+                  val names = vm.groups.map { it.name }.filter { it != currentGroup }
+                  AlertDialog(
+                      onDismissRequest = onDismiss,
+                      title = { Text("Escolher grupo") },
+                      text = {
+                          Column {
+                              names.forEach { n ->
+                                  OptionRow(n) {
+                                      vm.addToGroup(album.key, n)
+                                      onDismiss()
+                                  }
+                              }
+                              OptionRow("+ Novo grupo") { step = 2 }
+                          }
+                      },
+                      confirmButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+                  )
+              } else {
+                  AlertDialog(
+                      onDismissRequest = onDismiss,
+                      title = { Text("Novo grupo") },
+                      text = {
+                          OutlinedTextField(
+                              value = newName,
+                              onValueChange = { newName = it },
+                              singleLine = true,
+                              label = { Text("Nome do grupo") },
+                          )
+                      },
+                      confirmButton = {
+                          TextButton(
+                              enabled = newName.isNotBlank(),
+                              onClick = {
+                                  vm.addToGroup(album.key, newName)
+                                  onDismiss()
+                              },
+                          ) { Text("Criar") }
+                      },
+                      dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+                  )
+              }
+          }
+
+          /** Menu do grupo: renomear ou desfazer. */
+          @Composable
+          fun GroupOptionsDialog(vm: GalleryViewModel, name: String, onDismiss: () -> Unit) {
+              var renaming by remember { mutableStateOf(false) }
+              var newName by remember { mutableStateOf(name) }
+
+              if (!renaming) {
+                  AlertDialog(
+                      onDismissRequest = onDismiss,
+                      title = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                      text = {
+                          Column {
+                              OptionRow("Renomear grupo") { renaming = true }
+                              OptionRow("Desfazer grupo (os álbuns continuam)") {
+                                  vm.ungroup(name)
+                                  onDismiss()
+                              }
+                          }
+                      },
+                      confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
+                  )
+              } else {
+                  AlertDialog(
+                      onDismissRequest = onDismiss,
+                      title = { Text("Renomear grupo") },
+                      text = {
+                          OutlinedTextField(
+                              value = newName,
+                              onValueChange = { newName = it },
+                              singleLine = true,
+                              label = { Text("Nome do grupo") },
+                          )
+                      },
+                      confirmButton = {
+                          TextButton(
+                              enabled = newName.isNotBlank(),
+                              onClick = {
+                                  vm.renameGroup(name, newName)
+                                  onDismiss()
+                              },
+                          ) { Text("Salvar") }
+                      },
+                      dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+                  )
+              }
+          }
+
+          // =====================================================================
+          // Tela de um album
+          // =====================================================================
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          fun AlbumScreen(vm: GalleryViewModel, key: String) {
+              val items = remember(vm.media, vm.folders, vm.separateAlbums, key) {
+                  vm.media.filter { vm.keyOf(it) == key }
+              }
+              val selecting = vm.selected.isNotEmpty()
+              val name = vm.albums.firstOrNull { it.key == key }?.name ?: key.substringAfterLast('/')
+
+              LaunchedEffect(items.size, vm.loading) {
+                  if (items.isEmpty() && !vm.loading) vm.pop()
+              }
+
+              Scaffold(
+                  topBar = {
+                      if (selecting) {
+                          SelectionBar(vm)
+                      } else {
+                          TopAppBar(
+                              title = {
+                                  Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                              },
+                              navigationIcon = {
+                                  IconButton(onClick = { vm.pop() }) {
+                                      Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                                  }
+                              },
+                          )
+                      }
+                  },
+              ) { pad ->
+                  Box(
+                      Modifier
+                          .padding(pad)
+                          .fillMaxSize(),
+                  ) {
+                      MediaGrid(vm, items, scope = key, state = vm.albumGridState, grouped = false)
+                  }
+              }
+          }
+
+          // =====================================================================
+          // Tela de um grupo de albuns
+          // =====================================================================
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          fun GroupScreen(vm: GalleryViewModel, name: String) {
+              val entry = vm.albumEntries.filterIsInstance<GroupEntry>().firstOrNull { it.name == name }
+              var optionsAlbum by remember { mutableStateOf<Album?>(null) }
+              var showGroupMenu by remember { mutableStateOf(false) }
+
+              LaunchedEffect(entry == null, vm.loading) {
+                  if (entry == null && !vm.loading) vm.pop()
+              }
+
+              Scaffold(
+                  topBar = {
+                      TopAppBar(
+                          title = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                          navigationIcon = {
+                              IconButton(onClick = { vm.pop() }) {
+                                  Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                              }
+                          },
+                          actions = {
+                              IconButton(onClick = { showGroupMenu = true }) {
+                                  Icon(Icons.Filled.Edit, contentDescription = "Opções do grupo")
+                              }
+                          },
+                      )
+                  },
+              ) { pad ->
+                  LazyVerticalGrid(
+                      columns = GridCells.Fixed(2),
+                      modifier = Modifier
+                          .padding(pad)
+                          .fillMaxSize(),
+                      contentPadding = PaddingValues(12.dp),
+                      horizontalArrangement = Arrangement.spacedBy(12.dp),
+                      verticalArrangement = Arrangement.spacedBy(12.dp),
+                  ) {
+                      gridItems(entry?.albums ?: emptyList(), key = { it.key }) { album ->
+                          AlbumCard(
+                              album = album,
+                              onClick = { vm.openAlbum(album.key) },
+                              onLongClick = { optionsAlbum = album },
+                          )
+                      }
+                  }
+              }
+
+              optionsAlbum?.let { a -> AlbumOptionsDialog(vm, a) { optionsAlbum = null } }
+              if (showGroupMenu) {
+                  GroupOptionsDialog(vm, name) { showGroupMenu = false }
+              }
+          }
+
+          // =====================================================================
+          // Escolher foto de capa
+          // =====================================================================
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          fun CoverPickerScreen(vm: GalleryViewModel, key: String) {
+              val items = remember(vm.media, vm.folders, vm.separateAlbums, key) {
+                  vm.media.filter { !it.isVideo && vm.keyOf(it) == key }
+              }
+
+              Scaffold(
+                  topBar = {
+                      TopAppBar(
+                          title = { Text("Escolher foto de capa") },
+                          navigationIcon = {
+                              IconButton(onClick = { vm.pop() }) {
+                                  Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                              }
+                          },
+                      )
+                  },
+              ) { pad ->
+                  LazyVerticalGrid(
+                      columns = GridCells.Adaptive(110.dp),
+                      modifier = Modifier
+                          .padding(pad)
+                          .fillMaxSize(),
+                      contentPadding = PaddingValues(2.dp),
+                      horizontalArrangement = Arrangement.spacedBy(2.dp),
+                      verticalArrangement = Arrangement.spacedBy(2.dp),
+                  ) {
+                      gridItems(items, key = { it.path }, contentType = { "media" }) { m ->
+                          Box(
+                              Modifier
+                                  .aspectRatio(1f)
+                                  .clickable {
+                                      vm.setCover(key, m.path)
+                                      vm.pop()
+                                  },
+                          ) {
+                              Thumb(path = m.path, name = m.name, sizePx = 320, modifier = Modifier.fillMaxSize())
+                          }
+                      }
+                  }
+              }
+          }
+
+          // =====================================================================
+          // Aba Pastas
+          // =====================================================================
+
+          @Composable
+          private fun FoldersTab(vm: GalleryViewModel) {
+              val ctx = LocalContext.current
+
+              Box(Modifier.fillMaxSize()) {
+                  LazyColumn(
+                      modifier = Modifier.fillMaxSize(),
+                      contentPadding = PaddingValues(bottom = 96.dp),
+                  ) {
+                      item {
+                          ListItem(
+                              headlineContent = { Text("Incluir subpastas ocultas") },
+                              supportingContent = {
+                                  Text("Mostra também as pastas que começam com ponto (.nome) dentro das pastas adicionadas.")
+                              },
+                              trailingContent = {
+                                  Switch(
+                                      checked = vm.includeHidden,
+                                      onCheckedChange = { vm.updateIncludeHidden(it) },
+                                  )
+                              },
+                          )
+                          HorizontalDivider()
+                          ListItem(
+                              headlineContent = { Text("Álbuns separados por subpasta") },
+                              supportingContent = {
+                                  Text("Desligado: cada pasta adicionada vira um único álbum e as subpastas dela não aparecem como álbuns separados.")
+                              },
+                              trailingContent = {
+                                  Switch(
+                                      checked = vm.separateAlbums,
+                                      onCheckedChange = { vm.updateSeparateAlbums(it) },
+                                  )
+                              },
+                          )
+                          HorizontalDivider()
+                      }
+                      if (vm.folders.isEmpty()) {
+                          item {
+                              Text(
+                                  "Nenhuma pasta adicionada ainda. Toque em \"Adicionar pasta\".",
+                                  modifier = Modifier.padding(16.dp),
+                                  style = MaterialTheme.typography.bodyMedium,
+                              )
+                          }
+                      }
+                      listItems(vm.folders, key = { it }) { path ->
+                          val hidden = Utils.isHiddenPath(path)
+                          ListItem(
+                              leadingContent = {
+                                  Icon(
+                                      if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Folder,
+                                      contentDescription = null,
+                                  )
+                              },
+                              headlineContent = { Text(path.substringAfterLast('/')) },
+                              supportingContent = { Text(path, maxLines = 2) },
+                              trailingContent = {
+                                  IconButton(onClick = {
+                                      vm.removeFolder(path)
+                                      Toast.makeText(
+                                          ctx,
+                                          "Pasta removida da galeria. Os arquivos continuam no celular.",
+                                          Toast.LENGTH_SHORT,
+                                      ).show()
+                                  }) {
+                                      Icon(Icons.Filled.Close, contentDescription = "Remover pasta")
+                                  }
+                              },
+                          )
+                      }
+                  }
+                  ExtendedFloatingActionButton(
+                      onClick = { vm.push(Screen.Picker) },
+                      icon = { Icon(Icons.Filled.CreateNewFolder, contentDescription = null) },
+                      text = { Text("Adicionar pasta") },
+                      modifier = Modifier
+                          .align(Alignment.BottomEnd)
+                          .padding(16.dp),
+                  )
+              }
+          }
+
+          // =====================================================================
+          // Escolher pasta (mostra tambem as ocultas .nome)
+          // =====================================================================
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          fun PickerScreen(vm: GalleryViewModel) {
+              val ctx = LocalContext.current
+              val roots = remember { Utils.storageRoots(ctx) }
+              var current by remember { mutableStateOf(roots.first()) }
+              val dirs = remember(current) {
+                  (current.listFiles()?.filter { it.isDirectory } ?: emptyList()).sortedBy { it.name.lowercase() }
+              }
+              val parent = current.parentFile
+              val canGoUp = parent != null && roots.none { it == current }
+
+              BackHandler(enabled = canGoUp) {
+                  parent?.let { current = it }
+              }
+
+              Scaffold(
+                  topBar = {
+                      TopAppBar(
+                          title = { Text("Escolher pasta") },
+                          navigationIcon = {
+                              IconButton(onClick = { vm.pop() }) {
+                                  Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                              }
+                          },
+                      )
+                  },
+                  bottomBar = {
+                      Surface(tonalElevation = 3.dp) {
+                          Column(
+                              Modifier
+                                  .navigationBarsPadding()
+                                  .padding(16.dp),
+                          ) {
+                              Text(
+                                  current.absolutePath,
+                                  style = MaterialTheme.typography.bodySmall,
+                                  maxLines = 2,
+                                  overflow = TextOverflow.Ellipsis,
+                              )
+                              Spacer(Modifier.height(8.dp))
+                              Button(
+                                  onClick = {
+                                      vm.addFolder(current.absolutePath)
+                                      vm.pop()
+                                  },
+                                  modifier = Modifier.fillMaxWidth(),
+                              ) {
+                                  Text("Adicionar esta pasta")
+                              }
+                          }
+                      }
+                  },
+              ) { pad ->
+                  LazyColumn(
+                      Modifier
+                          .padding(pad)
+                          .fillMaxSize(),
+                  ) {
+                      if (roots.size > 1) {
+                          item {
+                              Row(
+                                  Modifier.padding(horizontal = 16.dp),
+                                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                              ) {
+                                  roots.forEachIndexed { i, r ->
+                                      FilterChip(
+                                          selected = current.absolutePath.startsWith(r.absolutePath),
+                                          onClick = { current = r },
+                                          label = { Text(if (i == 0) "Interno" else "Cartão SD") },
+                                      )
+                                  }
+                              }
+                          }
+                      }
+                      if (canGoUp) {
+                          item {
+                              ListItem(
+                                  modifier = Modifier.clickable { parent?.let { current = it } },
+                                  leadingContent = { Icon(Icons.Filled.ArrowUpward, contentDescription = null) },
+                                  headlineContent = { Text("Subir um nível") },
+                              )
+                          }
+                      }
+                      listItems(dirs, key = { it.absolutePath }) { d ->
+                          if (d.name.startsWith(".")) {
+                              ListItem(
+                                  modifier = Modifier.clickable { current = d },
+                                  leadingContent = { Icon(Icons.Filled.VisibilityOff, contentDescription = null) },
+                                  headlineContent = { Text(d.name) },
+                                  supportingContent = { Text("Pasta oculta") },
+                              )
+                          } else {
+                              ListItem(
+                                  modifier = Modifier.clickable { current = d },
+                                  leadingContent = { Icon(Icons.Filled.Folder, contentDescription = null) },
+                                  headlineContent = { Text(d.name) },
+                              )
+                          }
+                      }
+                      if (dirs.isEmpty()) {
+                          item {
+                              Text(
+                                  "Nenhuma subpasta aqui.",
+                                  modifier = Modifier.padding(16.dp),
+                                  style = MaterialTheme.typography.bodyMedium,
+                              )
+                          }
+                      }
+                  }
+              }
+          }
+          __GALERIA_EOF__
+          mkdir -p "app/src/main/java/com/minhagaleria/app"
+          cat > "app/src/main/java/com/minhagaleria/app/Utils.kt" <<'__GALERIA_EOF__'
+          package com.minhagaleria.app
+
+          import android.Manifest
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Environment
+          import android.provider.Settings
+          import android.webkit.MimeTypeMap
+          import android.widget.Toast
+          import androidx.core.content.ContextCompat
+          import androidx.core.content.FileProvider
+          import coil.ImageLoader
+          import coil.decode.VideoFrameDecoder
+          import coil.memory.MemoryCache
+          import java.io.File
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+
+          object Utils {
+
+              fun hasStorageAccess(ctx: Context): Boolean =
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      Environment.isExternalStorageManager()
+                  } else {
+                      ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                          PackageManager.PERMISSION_GRANTED &&
+                          ContextCompat.checkSelfPermission(ctx, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                          PackageManager.PERMISSION_GRANTED
+                  }
+
+              fun openAccessSettings(ctx: Context) {
+                  try {
+                      ctx.startActivity(
+                          Intent(
+                              Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                              Uri.parse("package:" + ctx.packageName),
+                          ),
+                      )
+                  } catch (e: Exception) {
+                      ctx.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                  }
+              }
+
+              /** Armazenamento interno e cartoes SD. */
+              fun storageRoots(ctx: Context): List<File> {
+                  val roots = LinkedHashSet<File>()
+                  roots.add(Environment.getExternalStorageDirectory())
+                  ctx.getExternalFilesDirs(null).filterNotNull().forEach { dir ->
+                      val p = dir.absolutePath
+                      val idx = p.indexOf("/Android/data")
+                      if (idx > 0) roots.add(File(p.substring(0, idx)))
+                  }
+                  return roots.toList()
+              }
+
+              /** True se qualquer parte do caminho comeca com ponto (pasta oculta). */
+              fun isHiddenPath(path: String): Boolean =
+                  path.split('/').any { it.isNotEmpty() && it[0] == '.' }
+
+              fun mimeFor(path: String): String =
+                  MimeTypeMap.getSingleton()
+                      .getMimeTypeFromExtension(File(path).extension.lowercase()) ?: "*/*"
+
+              private fun uriFor(ctx: Context, path: String): Uri =
+                  FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", File(path))
+
+              fun shareFiles(ctx: Context, paths: List<String>) {
+                  if (paths.isEmpty()) return
+                  try {
+                      val uris = ArrayList(paths.map { uriFor(ctx, it) })
+                      val intent = if (uris.size == 1) {
+                          Intent(Intent.ACTION_SEND).apply {
+                              type = mimeFor(paths[0])
+                              putExtra(Intent.EXTRA_STREAM, uris[0])
+                          }
+                      } else {
+                          Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                              type = "*/*"
+                              putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                          }
+                      }
+                      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                      ctx.startActivity(Intent.createChooser(intent, null))
+                  } catch (e: Exception) {
+                      Toast.makeText(ctx, "Nao foi possivel compartilhar", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              fun openExternally(ctx: Context, path: String) {
+                  val intent = Intent(Intent.ACTION_VIEW).apply {
+                      setDataAndType(uriFor(ctx, path), mimeFor(path))
+                      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                  }
+                  try {
+                      ctx.startActivity(intent)
+                  } catch (e: Exception) {
+                      Toast.makeText(ctx, "Nenhum app encontrado para abrir o video", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              fun formatSize(bytes: Long): String {
+                  if (bytes < 1024) return "$bytes B"
+                  val kb = bytes / 1024.0
+                  if (kb < 1024) return String.format(Locale.getDefault(), "%.0f KB", kb)
+                  val mb = kb / 1024.0
+                  if (mb < 1024) return String.format(Locale.getDefault(), "%.1f MB", mb)
+                  return String.format(Locale.getDefault(), "%.2f GB", mb / 1024.0)
+              }
+
+              fun formatDate(millis: Long): String =
+                  SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(millis))
+          }
+
+          private var cachedLoader: ImageLoader? = null
+
+          /** Um unico carregador de imagens para o app todo (miniaturas de fotos e de videos). */
+          fun galleryLoader(ctx: Context): ImageLoader =
+              cachedLoader ?: ImageLoader.Builder(ctx.applicationContext)
+                  .components { add(VideoFrameDecoder.Factory()) }
+                  .memoryCache { MemoryCache.Builder(ctx.applicationContext).maxSizePercent(0.30).build() }
+                  .allowRgb565(true)
+                  .crossfade(false)
+                  .build()
+                  .also { cachedLoader = it }
+          __GALERIA_EOF__
+          mkdir -p "app/src/main/java/com/minhagaleria/app"
+          cat > "app/src/main/java/com/minhagaleria/app/Viewer.kt" <<'__GALERIA_EOF__'
+          package com.minhagaleria.app
+
+          import android.app.Activity
+          import android.widget.Toast
+          import androidx.compose.animation.AnimatedVisibility
+          import androidx.compose.animation.fadeIn
+          import androidx.compose.animation.fadeOut
+          import androidx.compose.foundation.ExperimentalFoundationApi
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.gestures.awaitEachGesture
+          import androidx.compose.foundation.gestures.awaitFirstDown
+          import androidx.compose.foundation.gestures.calculatePan
+          import androidx.compose.foundation.gestures.calculateZoom
+          import androidx.compose.foundation.gestures.detectTapGestures
+          import androidx.compose.foundation.interaction.MutableInteractionSource
+          import androidx.compose.foundation.layout.Arrangement
+          import androidx.compose.foundation.layout.Box
+          import androidx.compose.foundation.layout.Column
+          import androidx.compose.foundation.layout.Row
+          import androidx.compose.foundation.layout.Spacer
+          import androidx.compose.foundation.layout.fillMaxSize
+          import androidx.compose.foundation.layout.fillMaxWidth
+          import androidx.compose.foundation.layout.height
+          import androidx.compose.foundation.layout.navigationBarsPadding
+          import androidx.compose.foundation.layout.padding
+          import androidx.compose.foundation.layout.size
+          import androidx.compose.foundation.layout.statusBarsPadding
+          import androidx.compose.foundation.pager.HorizontalPager
+          import androidx.compose.foundation.pager.rememberPagerState
+          import androidx.compose.foundation.shape.CircleShape
+          import androidx.compose.material.icons.Icons
+          import androidx.compose.material.icons.automirrored.filled.ArrowBack
+          import androidx.compose.material.icons.filled.Info
+          import androidx.compose.material.icons.filled.PlayArrow
+          import androidx.compose.material.icons.filled.Share
+          import androidx.compose.material3.AlertDialog
+          import androidx.compose.material3.Icon
+          import androidx.compose.material3.IconButton
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.Text
+          import androidx.compose.material3.TextButton
+          import androidx.compose.runtime.Composable
+          import androidx.compose.runtime.DisposableEffect
+          import androidx.compose.runtime.LaunchedEffect
+          import androidx.compose.runtime.getValue
+          import androidx.compose.runtime.mutableFloatStateOf
+          import androidx.compose.runtime.mutableStateOf
+          import androidx.compose.runtime.remember
+          import androidx.compose.runtime.setValue
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.geometry.Offset
+          import androidx.compose.ui.graphics.Brush
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.graphics.graphicsLayer
+          import androidx.compose.ui.input.pointer.pointerInput
+          import androidx.compose.ui.input.pointer.positionChanged
+          import androidx.compose.ui.layout.ContentScale
+          import androidx.compose.ui.layout.onSizeChanged
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.platform.LocalView
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.style.TextOverflow
+          import androidx.compose.ui.unit.IntSize
+          import androidx.compose.ui.unit.dp
+          import androidx.core.view.WindowCompat
+          import coil.compose.AsyncImage
+          import coil.request.ImageRequest
+          import java.io.File
+
+          @Composable
+          fun ViewerScreen(vm: GalleryViewModel, scope: String?, startPath: String) {
+              val items = remember(vm.media, vm.folders, vm.separateAlbums, scope) {
+                  if (scope == null) vm.media else vm.media.filter { vm.keyOf(it) == scope }
+              }
+              if (items.isEmpty()) {
+                  LaunchedEffect(Unit) { vm.pop() }
+              } else {
+                  ViewerContent(vm, items, startPath)
+              }
+          }
+
+          @Composable
+          private fun ViewerContent(vm: GalleryViewModel, items: List<MediaItem>, startPath: String) {
+              val ctx = LocalContext.current
+              val pagerState = rememberPagerState(
+                  initialPage = items.indexOfFirst { it.path == startPath }.coerceAtLeast(0),
+              ) { items.size }
+              var bars by remember { mutableStateOf(true) }
+              var showInfo by remember { mutableStateOf(false) }
+              val current = items[pagerState.currentPage.coerceIn(0, items.lastIndex)]
+
+              LightSystemIcons()
+
+              Box(
+                  Modifier
+                      .fillMaxSize()
+                      .background(Color.Black),
+              ) {
+                  HorizontalPager(
+                      state = pagerState,
+                      modifier = Modifier.fillMaxSize(),
+                      key = { items[it].path },
+                  ) { page ->
+                      val m = items[page]
+                      if (m.isVideo) {
+                          VideoPage(m) { bars = !bars }
+                      } else {
+                          ZoomableImage(m) { bars = !bars }
+                      }
+                  }
+
+                  AnimatedVisibility(
+                      visible = bars,
+                      enter = fadeIn(),
+                      exit = fadeOut(),
+                      modifier = Modifier.align(Alignment.TopCenter),
+                  ) {
+                      Row(
+                          Modifier
+                              .fillMaxWidth()
+                              .background(Brush.verticalGradient(listOf(Color(0xB3000000), Color.Transparent)))
+                              .statusBarsPadding()
+                              .padding(horizontal = 4.dp, vertical = 4.dp),
+                          verticalAlignment = Alignment.CenterVertically,
+                      ) {
+                          IconButton(onClick = { vm.pop() }) {
+                              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+                          }
+                          Column(Modifier.weight(1f)) {
+                              Text(
+                                  current.name,
+                                  color = Color.White,
+                                  maxLines = 1,
+                                  overflow = TextOverflow.Ellipsis,
+                                  style = MaterialTheme.typography.titleMedium,
+                              )
+                              Text(
+                                  Utils.formatDate(current.modified),
+                                  color = Color(0xCCFFFFFF),
+                                  style = MaterialTheme.typography.bodySmall,
+                              )
+                          }
+                      }
+                  }
+
+                  AnimatedVisibility(
+                      visible = bars,
+                      enter = fadeIn(),
+                      exit = fadeOut(),
+                      modifier = Modifier.align(Alignment.BottomCenter),
+                  ) {
+                      Row(
+                          Modifier
+                              .fillMaxWidth()
+                              .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000))))
+                              .navigationBarsPadding()
+                              .padding(8.dp),
+                          horizontalArrangement = Arrangement.SpaceEvenly,
+                      ) {
+                          IconButton(onClick = { Utils.shareFiles(ctx, listOf(current.path)) }) {
+                              Icon(Icons.Filled.Share, contentDescription = "Compartilhar", tint = Color.White)
+                          }
+                          IconButton(onClick = { showInfo = true }) {
+                              Icon(Icons.Filled.Info, contentDescription = "Detalhes", tint = Color.White)
+                          }
+                      }
+                  }
+              }
+
+              if (showInfo) {
+                  AlertDialog(
+                      onDismissRequest = { showInfo = false },
+                      title = { Text("Detalhes") },
+                      text = {
+                          Column {
+                              Text(current.name, fontWeight = FontWeight.SemiBold)
+                              Spacer(Modifier.height(8.dp))
+                              Text("Pasta: " + current.folderPath)
+                              Text("Tamanho: " + Utils.formatSize(current.size))
+                              Text("Data: " + Utils.formatDate(current.modified))
+                              if (Utils.isHiddenPath(current.folderPath)) {
+                                  Spacer(Modifier.height(8.dp))
+                                  Text("Esta foto está em uma pasta oculta.")
+                              }
+                          }
+                      },
+                      confirmButton = { TextButton(onClick = { showInfo = false }) { Text("Fechar") } },
+                  )
+              }
+          }
+
+          /** Barra de status e de navegacao com icones claros enquanto a foto esta aberta (fundo preto). */
+          @Composable
+          private fun LightSystemIcons() {
+              val view = LocalView.current
+              DisposableEffect(Unit) {
+                  val window = (view.context as? Activity)?.window
+                  if (window == null) {
+                      onDispose { }
+                  } else {
+                      val controller = WindowCompat.getInsetsController(window, view)
+                      val oldStatus = controller.isAppearanceLightStatusBars
+                      val oldNav = controller.isAppearanceLightNavigationBars
+                      controller.isAppearanceLightStatusBars = false
+                      controller.isAppearanceLightNavigationBars = false
+                      onDispose {
+                          controller.isAppearanceLightStatusBars = oldStatus
+                          controller.isAppearanceLightNavigationBars = oldNav
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun VideoPag
